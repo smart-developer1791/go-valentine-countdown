@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Valentine Countdown ~ Ai no Kauntodaun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script
+      defer
+      src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              sakura: {
+                50: "#fef7f7",
+                100: "#fdeef0",
+                200: "#fbd5dc",
+                300: "#f8b4c2",
+                400: "#f48ca2",
+                500: "#ec6681",
+                600: "#d94466",
+                700: "#b5324f",
+                800: "#962c44",
+                900: "#7d283d",
+              },
+              ume: "#e03c8a",
+              fuji: "#89729e",
+              sora: "#58b2dc",
+              momiji: "#c73e3a",
+              kincha: "#c7802d",
+              matcha: "#7ba23f",
+            },
+            fontFamily: {
+              jp: ["Noto Sans JP", "sans-serif"],
+              "jp-serif": ["Shippori Mincho", "Noto Serif JP", "serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      #three-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+      }
+
+      /* Japanese patterns */
+      .asanoha-pattern {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath fill='%23fbd5dc' fill-opacity='0.15' d='M20 0L40 20L20 40L0 20zM20 8L32 20L20 32L8 20z'/%3E%3C/svg%3E");
+      }
+
+      .seigaiha-pattern {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cpath fill='%23f8b4c2' fill-opacity='0.1' d='M56 26c0-1.1-.9-2-2-2H42c-1.1 0-2 .9-2 2s.9 2 2 2h12c1.1 0 2-.9 2-2zM30 26c0-1.1-.9-2-2-2H16c-1.1 0-2 .9-2 2s.9 2 2 2h12c1.1 0 2-.9 2-2zM4 26c0-1.1-.9-2-2-2H2v4h2c1.1 0 2-.9 2-2zM56 12c0-1.1-.9-2-2-2H42c-1.1 0-2 .9-2 2s.9 2 2 2h12c1.1 0 2-.9 2-2zM30 12c0-1.1-.9-2-2-2H16c-1.1 0-2 .9-2 2s.9 2 2 2h12c1.1 0 2-.9 2-2zM4 12c0-1.1-.9-2-2-2H2v4h2c1.1 0 2-.9 2-2z'/%3E%3C/svg%3E");
+      }
+
+      .glass {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .glass-light {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      /* Countdown number styling */
+      .countdown-number {
+        text-shadow:
+          0 0 20px rgba(236, 102, 129, 0.5),
+          0 0 40px rgba(236, 102, 129, 0.3),
+          0 0 60px rgba(236, 102, 129, 0.2);
+      }
+
+      /* Floating animation */
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      .float {
+        animation: float 4s ease-in-out infinite;
+      }
+
+      /* Lantern glow */
+      @keyframes lantern-glow {
+        0%,
+        100% {
+          filter: drop-shadow(0 0 15px rgba(199, 128, 45, 0.6));
+        }
+        50% {
+          filter: drop-shadow(0 0 25px rgba(199, 128, 45, 0.9));
+        }
+      }
+
+      .lantern-glow {
+        animation: lantern-glow 3s ease-in-out infinite;
+      }
+
+      /* Kanji decoration */
+      .kanji-deco {
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+      }
+
+      /* Shimmer */
+      @keyframes shimmer {
+        0% {
+          background-position: -200% center;
+        }
+        100% {
+          background-position: 200% center;
+        }
+      }
+
+      .shimmer {
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.2) 50%,
+          transparent 100%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 3s infinite;
+      }
+
+      /* Tab styling */
+      .tab-active {
+        background: linear-gradient(
+          135deg,
+          rgba(236, 102, 129, 0.3) 0%,
+          rgba(248, 180, 194, 0.2) 100%
+        );
+        border-color: rgba(236, 102, 129, 0.5);
+      }
+
+      /* Scroll styling */
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.2);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(236, 102, 129, 0.5);
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-rose-950 overflow-x-hidden font-jp"
+    x-data="countdownApp()"
+    x-init="init()"
+  >
+    <!-- Three.js Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Japanese Decorative Kanji - Left -->
+    <div class="fixed left-4 top-1/2 -translate-y-1/2 hidden lg:block z-10">
+      <div
+        class="kanji-deco text-sakura-300/20 text-4xl font-jp-serif tracking-widest"
+      >
+        愛永遠恋心
+      </div>
+    </div>
+
+    <!-- Japanese Decorative Kanji - Right -->
+    <div class="fixed right-4 top-1/2 -translate-y-1/2 hidden lg:block z-10">
+      <div
+        class="kanji-deco text-sakura-300/20 text-4xl font-jp-serif tracking-widest"
+      >
+        桜花月夢星
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-30 p-4">
+      <div class="max-w-4xl mx-auto">
+        <div
+          class="glass rounded-2xl px-6 py-4 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-3">
+            <!-- SVG Sakura Icon -->
+            <svg
+              class="w-8 h-8 text-sakura-400"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 2C12 2 9.5 5.5 9.5 8.5C9.5 10.5 10.5 12 12 12C13.5 12 14.5 10.5 14.5 8.5C14.5 5.5 12 2 12 2ZM5.5 7C5.5 7 3 9 3 11.5C3 13.5 4.5 15 6.5 14.5C8.5 14 9.5 11.5 9 9.5C8.5 7.5 5.5 7 5.5 7ZM18.5 7C18.5 7 21 9 21 11.5C21 13.5 19.5 15 17.5 14.5C15.5 14 14.5 11.5 15 9.5C15.5 7.5 18.5 7 18.5 7ZM7 16C7 16 4 17 3.5 19.5C3 21.5 4.5 23 6.5 22.5C8.5 22 10 19.5 9 17.5C8 15.5 7 16 7 16ZM17 16C17 16 20 17 20.5 19.5C21 21.5 19.5 23 17.5 22.5C15.5 22 14 19.5 15 17.5C16 15.5 17 16 17 16Z"
+              />
+            </svg>
+            <div>
+              <h1 class="font-jp-serif text-xl text-white">
+                Valentine Countdown
+              </h1>
+              <p class="text-sakura-300 text-xs">
+                <span class="font-jp">バレンタイン・カウントダウン</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <p
+              class="text-sakura-400 font-jp-serif text-lg"
+              x-text="targetYear + '年'"
+            ></p>
+            <p class="text-white/60 text-xs">2月14日</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 min-h-screen pt-28 pb-24 px-4">
+      <div class="max-w-4xl mx-auto">
+        <!-- Valentine's Day Message (shown on Feb 14) -->
+        <div x-show="isValentineDay" x-transition class="text-center mb-12">
+          <div class="glass rounded-3xl p-8 inline-block">
+            <svg
+              class="w-20 h-20 mx-auto text-sakura-400 mb-4 float"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <h2 class="font-jp-serif text-4xl text-white mb-2">
+              Happy Valentine's Day!
+            </h2>
+            <p class="text-sakura-300 text-xl font-jp">ハッピーバレンタイン</p>
+            <p class="text-sakura-200 font-jp-serif text-2xl mt-4">愛してる</p>
+          </div>
+        </div>
+
+        <!-- Countdown Display -->
+        <div x-show="!isValentineDay" class="text-center mb-12">
+          <!-- Japanese Title -->
+          <div class="mb-8">
+            <p
+              class="text-sakura-300/60 text-sm tracking-[0.5em] uppercase mb-2"
+            >
+              Countdown to
+            </p>
+            <h2 class="font-jp-serif text-3xl sm:text-4xl text-white mb-1">
+              Valentine's Day
+            </h2>
+            <p class="text-sakura-300 font-jp text-lg">バレンタインデーまで</p>
+          </div>
+
+          <!-- Countdown Numbers -->
+          <div class="grid grid-cols-4 gap-3 sm:gap-6 max-w-2xl mx-auto mb-8">
+            <!-- Days -->
+            <div class="glass rounded-2xl p-4 sm:p-6">
+              <div
+                class="countdown-number font-jp-serif text-4xl sm:text-6xl text-sakura-400 font-bold"
+                x-text="String(days).padStart(2, '0')"
+              ></div>
+              <div class="text-white/60 text-xs sm:text-sm mt-2">Days</div>
+              <div class="text-sakura-300/60 text-xs font-jp">日</div>
+            </div>
+
+            <!-- Hours -->
+            <div class="glass rounded-2xl p-4 sm:p-6">
+              <div
+                class="countdown-number font-jp-serif text-4xl sm:text-6xl text-sakura-400 font-bold"
+                x-text="String(hours).padStart(2, '0')"
+              ></div>
+              <div class="text-white/60 text-xs sm:text-sm mt-2">Hours</div>
+              <div class="text-sakura-300/60 text-xs font-jp">時間</div>
+            </div>
+
+            <!-- Minutes -->
+            <div class="glass rounded-2xl p-4 sm:p-6">
+              <div
+                class="countdown-number font-jp-serif text-4xl sm:text-6xl text-sakura-400 font-bold"
+                x-text="String(minutes).padStart(2, '0')"
+              ></div>
+              <div class="text-white/60 text-xs sm:text-sm mt-2">Minutes</div>
+              <div class="text-sakura-300/60 text-xs font-jp">分</div>
+            </div>
+
+            <!-- Seconds -->
+            <div class="glass rounded-2xl p-4 sm:p-6">
+              <div
+                class="countdown-number font-jp-serif text-4xl sm:text-6xl text-sakura-400 font-bold"
+                x-text="String(seconds).padStart(2, '0')"
+              ></div>
+              <div class="text-white/60 text-xs sm:text-sm mt-2">Seconds</div>
+              <div class="text-sakura-300/60 text-xs font-jp">秒</div>
+            </div>
+          </div>
+
+          <!-- Japanese Expression of the Day -->
+          <div class="glass-light rounded-2xl p-6 max-w-lg mx-auto mb-8">
+            <p class="text-sakura-300/60 text-xs uppercase tracking-wider mb-2">
+              Japanese phrase of the day
+            </p>
+            <p
+              class="font-jp-serif text-3xl text-white mb-2"
+              x-text="daily.japanese"
+            ></p>
+            <p
+              class="text-sakura-200 text-sm italic"
+              x-text="daily.romanji"
+            ></p>
+          </div>
+        </div>
+
+        <!-- Daily Content Tabs -->
+        <div class="glass rounded-3xl overflow-hidden">
+          <!-- Tab Headers -->
+          <div class="flex border-b border-white/10">
+            <button
+              @click="activeTab = 'quote'"
+              :class="activeTab === 'quote' ? 'tab-active' : ''"
+              class="flex-1 px-4 py-4 text-center transition-colors border-r border-white/10 hover:bg-white/5"
+            >
+              <svg
+                class="w-5 h-5 mx-auto mb-1 text-sakura-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                />
+              </svg>
+              <span class="text-white/80 text-sm">Quote</span>
+              <span class="text-sakura-300/60 text-xs block font-jp">名言</span>
+            </button>
+            <button
+              @click="activeTab = 'fact'"
+              :class="activeTab === 'fact' ? 'tab-active' : ''"
+              class="flex-1 px-4 py-4 text-center transition-colors border-r border-white/10 hover:bg-white/5"
+            >
+              <svg
+                class="w-5 h-5 mx-auto mb-1 text-sakura-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+                />
+              </svg>
+              <span class="text-white/80 text-sm">Fact</span>
+              <span class="text-sakura-300/60 text-xs block font-jp"
+                >豆知識</span
+              >
+            </button>
+            <button
+              @click="activeTab = 'idea'"
+              :class="activeTab === 'idea' ? 'tab-active' : ''"
+              class="flex-1 px-4 py-4 text-center transition-colors hover:bg-white/5"
+            >
+              <svg
+                class="w-5 h-5 mx-auto mb-1 text-sakura-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                />
+              </svg>
+              <span class="text-white/80 text-sm">Idea</span>
+              <span class="text-sakura-300/60 text-xs block font-jp"
+                >アイデア</span
+              >
+            </button>
+          </div>
+
+          <!-- Tab Content -->
+          <div class="p-6 sm:p-8 min-h-[200px]">
+            <!-- Quote -->
+            <div x-show="activeTab === 'quote'" x-transition>
+              <div class="flex items-start gap-4">
+                <svg
+                  class="w-8 h-8 text-sakura-400/50 flex-shrink-0 mt-1"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"
+                  />
+                </svg>
+                <div>
+                  <p
+                    class="text-white/90 text-lg sm:text-xl leading-relaxed font-jp-serif italic"
+                    x-text="daily.quote?.text"
+                  ></p>
+                  <p class="text-sakura-300 mt-4 flex items-center gap-2">
+                    <span>—</span>
+                    <span x-text="daily.quote?.author"></span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fact -->
+            <div x-show="activeTab === 'fact'" x-transition>
+              <div class="flex items-start gap-4">
+                <svg
+                  class="w-8 h-8 text-kincha flex-shrink-0 mt-1"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M12 2L1 21h22L12 2zm0 3.83L19.13 19H4.87L12 5.83zM11 16h2v2h-2v-2zm0-6h2v4h-2v-4z"
+                  />
+                </svg>
+                <div>
+                  <p
+                    class="text-white/90 text-lg leading-relaxed"
+                    x-text="daily.fact"
+                  ></p>
+                  <p class="text-sakura-300/60 text-sm mt-4 font-jp">
+                    今日の豆知識
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Idea -->
+            <div x-show="activeTab === 'idea'" x-transition>
+              <div class="flex items-start gap-4">
+                <svg
+                  class="w-8 h-8 text-sakura-400 flex-shrink-0 mt-1"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                  />
+                </svg>
+                <div>
+                  <p
+                    class="text-white/90 text-lg leading-relaxed"
+                    x-text="daily.idea"
+                  ></p>
+                  <p class="text-sakura-300/60 text-sm mt-4 font-jp">
+                    今日のアイデア
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Day indicator -->
+          <div class="px-6 pb-4 text-center">
+            <p class="text-white/40 text-xs">
+              Day <span x-text="daily.day_of_year"></span> of the year
+            </p>
+          </div>
+        </div>
+
+        <!-- Hiragana/Katakana Decoration -->
+        <div class="mt-12 text-center overflow-hidden">
+          <div
+            class="flex justify-center gap-4 flex-wrap text-sakura-300/20 text-2xl font-jp"
+          >
+            <span>あ</span><span>い</span><span>し</span><span>て</span
+            ><span>る</span>
+            <span class="text-sakura-400/30">♡</span>
+            <span>ア</span><span>イ</span><span>シ</span><span>テ</span
+            ><span>ル</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 p-4">
+      <div class="max-w-4xl mx-auto">
+        <div
+          class="glass rounded-2xl px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2"
+        >
+          <p class="text-white/60 text-sm flex items-center gap-2">
+            <span>Made with</span>
+            <svg
+              class="w-4 h-4 text-sakura-400"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <span>for Valentine's Day 2026</span>
+          </p>
+          <p class="text-sakura-300 text-sm flex items-center gap-2">
+            <span>Happy Valentine's Day!</span>
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Three.js Scene -->
+    <script type="module">
+      import * as THREE from "three";
+
+      const canvas = document.getElementById("three-canvas");
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        60,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000,
+      );
+      camera.position.set(0, 0, 30);
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 0);
+
+      // Sakura Petal Geometry
+      function createPetalGeometry() {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.quadraticCurveTo(0.3, 0.4, 0, 0.8);
+        shape.quadraticCurveTo(-0.3, 0.4, 0, 0);
+
+        const geometry = new THREE.ShapeGeometry(shape);
+        return geometry;
+      }
+
+      // Create sakura petals
+      const petalCount = 150;
+      const petals = [];
+      const petalGeometry = createPetalGeometry();
+
+      const petalColors = [
+        0xfbd5dc, // sakura-200
+        0xf8b4c2, // sakura-300
+        0xf48ca2, // sakura-400
+        0xfdeef0, // sakura-100
+        0xffffff, // white
+      ];
+
+      for (let i = 0; i < petalCount; i++) {
+        const color =
+          petalColors[Math.floor(Math.random() * petalColors.length)];
+        const material = new THREE.MeshBasicMaterial({
+          color: color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.7 + Math.random() * 0.3,
+        });
+
+        const petal = new THREE.Mesh(petalGeometry, material);
+
+        // Random position
+        petal.position.x = (Math.random() - 0.5) * 60;
+        petal.position.y = (Math.random() - 0.5) * 60;
+        petal.position.z = (Math.random() - 0.5) * 30;
+
+        // Random rotation
+        petal.rotation.x = Math.random() * Math.PI;
+        petal.rotation.y = Math.random() * Math.PI;
+        petal.rotation.z = Math.random() * Math.PI;
+
+        // Random scale
+        const scale = 0.3 + Math.random() * 0.5;
+        petal.scale.set(scale, scale, scale);
+
+        // Store velocity for animation
+        petal.userData = {
+          velocityX: (Math.random() - 0.5) * 0.02,
+          velocityY: -0.02 - Math.random() * 0.03,
+          velocityZ: (Math.random() - 0.5) * 0.01,
+          rotationSpeed: {
+            x: (Math.random() - 0.5) * 0.02,
+            y: (Math.random() - 0.5) * 0.02,
+            z: (Math.random() - 0.5) * 0.01,
+          },
+          swayOffset: Math.random() * Math.PI * 2,
+          swaySpeed: 0.5 + Math.random() * 0.5,
+        };
+
+        petals.push(petal);
+        scene.add(petal);
+      }
+
+      // Japanese Lanterns
+      const lanternCount = 8;
+      const lanterns = [];
+
+      for (let i = 0; i < lanternCount; i++) {
+        const group = new THREE.Group();
+
+        // Lantern body
+        const lanternGeometry = new THREE.CylinderGeometry(0.8, 1, 2, 8);
+        const lanternMaterial = new THREE.MeshBasicMaterial({
+          color: 0xc7802d,
+          transparent: true,
+          opacity: 0.6,
+        });
+        const lantern = new THREE.Mesh(lanternGeometry, lanternMaterial);
+        group.add(lantern);
+
+        // Inner glow
+        const glowGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+        const glowMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffeaa7,
+          transparent: true,
+          opacity: 0.8,
+        });
+        const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+        group.add(glow);
+
+        // Position
+        const angle = (i / lanternCount) * Math.PI * 2;
+        const radius = 15 + Math.random() * 5;
+        group.position.x = Math.cos(angle) * radius;
+        group.position.y = 5 + Math.random() * 10 - 5;
+        group.position.z = Math.sin(angle) * radius - 10;
+
+        group.userData = {
+          floatOffset: Math.random() * Math.PI * 2,
+          floatSpeed: 0.3 + Math.random() * 0.2,
+        };
+
+        lanterns.push(group);
+        scene.add(group);
+      }
+
+      // Heart Particles
+      const heartShape = new THREE.Shape();
+      const x = 0,
+        y = 0;
+      heartShape.moveTo(x, y + 0.5);
+      heartShape.bezierCurveTo(x, y + 0.5, x - 0.5, y, x - 0.5, y);
+      heartShape.bezierCurveTo(x - 0.5, y - 0.35, x, y - 0.6, x, y - 0.9);
+      heartShape.bezierCurveTo(x, y - 0.6, x + 0.5, y - 0.35, x + 0.5, y);
+      heartShape.bezierCurveTo(x + 0.5, y, x, y + 0.5, x, y + 0.5);
+
+      const heartGeometry = new THREE.ShapeGeometry(heartShape);
+      const hearts = [];
+
+      for (let i = 0; i < 30; i++) {
+        const heartMaterial = new THREE.MeshBasicMaterial({
+          color: 0xec6681,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.3 + Math.random() * 0.3,
+        });
+
+        const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+
+        heart.position.x = (Math.random() - 0.5) * 50;
+        heart.position.y = (Math.random() - 0.5) * 40;
+        heart.position.z = -10 - Math.random() * 20;
+
+        const scale = 0.5 + Math.random() * 1;
+        heart.scale.set(scale, scale, scale);
+
+        heart.userData = {
+          floatOffset: Math.random() * Math.PI * 2,
+          floatSpeed: 0.2 + Math.random() * 0.3,
+          rotationSpeed: (Math.random() - 0.5) * 0.01,
+        };
+
+        hearts.push(heart);
+        scene.add(heart);
+      }
+
+      // Star particles
+      const starCount = 100;
+      const starGeometry = new THREE.BufferGeometry();
+      const starPositions = new Float32Array(starCount * 3);
+
+      for (let i = 0; i < starCount; i++) {
+        starPositions[i * 3] = (Math.random() - 0.5) * 100;
+        starPositions[i * 3 + 1] = (Math.random() - 0.5) * 60;
+        starPositions[i * 3 + 2] = -30 - Math.random() * 20;
+      }
+
+      starGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(starPositions, 3),
+      );
+      const starMaterial = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.1,
+        transparent: true,
+        opacity: 0.6,
+      });
+      const stars = new THREE.Points(starGeometry, starMaterial);
+      scene.add(stars);
+
+      // Animation
+      let time = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        time += 0.01;
+
+        // Animate petals
+        petals.forEach((petal) => {
+          const data = petal.userData;
+
+          // Falling and swaying
+          petal.position.x +=
+            data.velocityX +
+            Math.sin(time * data.swaySpeed + data.swayOffset) * 0.02;
+          petal.position.y += data.velocityY;
+          petal.position.z += data.velocityZ;
+
+          // Rotation
+          petal.rotation.x += data.rotationSpeed.x;
+          petal.rotation.y += data.rotationSpeed.y;
+          petal.rotation.z += data.rotationSpeed.z;
+
+          // Reset position if out of view
+          if (petal.position.y < -30) {
+            petal.position.y = 30;
+            petal.position.x = (Math.random() - 0.5) * 60;
+          }
+        });
+
+        // Animate lanterns
+        lanterns.forEach((lantern) => {
+          const data = lantern.userData;
+          lantern.position.y +=
+            Math.sin(time * data.floatSpeed + data.floatOffset) * 0.01;
+          lantern.rotation.y = Math.sin(time * 0.5 + data.floatOffset) * 0.1;
+        });
+
+        // Animate hearts
+        hearts.forEach((heart) => {
+          const data = heart.userData;
+          heart.position.y +=
+            Math.sin(time * data.floatSpeed + data.floatOffset) * 0.02;
+          heart.rotation.z += data.rotationSpeed;
+        });
+
+        // Pulse star opacity
+        starMaterial.opacity = 0.4 + Math.sin(time * 2) * 0.2;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      // Handle resize
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    </script>
+
+    <!-- Alpine.js App -->
+    <script>
+      function countdownApp() {
+        return {
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          seconds: 0,
+          targetYear: new Date().getFullYear(),
+          isValentineDay: false,
+          activeTab: "quote",
+          daily: {
+            quote: { text: "", author: "" },
+            fact: "",
+            idea: "",
+            japanese: "",
+            romanji: "",
+            day_of_year: 0,
+          },
+
+          async init() {
+            await this.fetchCountdown();
+            await this.fetchDaily();
+
+            // Update countdown every second
+            setInterval(() => this.updateCountdown(), 1000);
+
+            // Refresh data every hour
+            setInterval(() => {
+              this.fetchCountdown();
+              this.fetchDaily();
+            }, 3600000);
+          },
+
+          async fetchCountdown() {
+            try {
+              const res = await fetch("/api/countdown");
+              const data = await res.json();
+
+              this.days = data.days_left;
+              this.hours = data.hours_left;
+              this.minutes = data.minutes_left;
+              this.seconds = data.seconds_left;
+              this.targetYear = data.target_year;
+              this.isValentineDay = data.is_valentine_day;
+              this.totalSeconds = data.total_seconds;
+            } catch (e) {
+              console.error("Failed to fetch countdown:", e);
+            }
+          },
+
+          async fetchDaily() {
+            try {
+              const res = await fetch("/api/daily");
+              this.daily = await res.json();
+            } catch (e) {
+              console.error("Failed to fetch daily content:", e);
+            }
+          },
+
+          updateCountdown() {
+            if (this.isValentineDay) return;
+
+            this.seconds--;
+
+            if (this.seconds < 0) {
+              this.seconds = 59;
+              this.minutes--;
+
+              if (this.minutes < 0) {
+                this.minutes = 59;
+                this.hours--;
+
+                if (this.hours < 0) {
+                  this.hours = 23;
+                  this.days--;
+
+                  if (this.days < 0) {
+                    // Valentine's Day reached!
+                    this.fetchCountdown();
+                  }
+                }
+              }
+            }
+          },
+        };
+      }
+    </script>
+  </body>
+</html>

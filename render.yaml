@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: go-valentine-countdown
+    env: go
+    plan: free
+    buildCommand: |
+      if [ ! -f go.mod ]; then
+        go mod init valentine-countdown
+      fi
+      go mod tidy
+      go build -o valentine-countdown .
+    startCommand: ./valentine-countdown
